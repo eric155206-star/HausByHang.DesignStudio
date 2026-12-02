@@ -7,7 +7,6 @@ import { processSteps } from "@/content/process";
 import { getPublishedProjects } from "@/lib/data/projects";
 import { getSiteImages, type SiteImage } from "@/lib/data/site-images";
 import { services } from "@/content/services";
-import { contactHref, site } from "@/lib/site";
 
 /**
  * 首頁主視覺。後台有另外裁手機版時用 <picture> 做「藝術指導」：
@@ -51,17 +50,12 @@ export default async function HomePage() {
   const featured = projects.filter((p) => p.featured).slice(0, 3);
   const heroProject = featured.find((p) => p.hero) ?? projects.find((p) => p.hero);
 
-  const info = [
-    { k: "Services", v: "住宅 · 商業空間 · 老屋翻新" },
-    { k: "Area", v: "台北 · 新北 · 桃園" },
-  ];
-  const rowClass = "flex items-center justify-between gap-6 border-b border-black py-[0.8em] text-[clamp(16px,1.2vw,22px)] font-medium";
   const moreLink = "self-start text-[clamp(15px,1.1vw,19px)] font-medium tracking-[0.06em] text-black underline underline-offset-4 hover:no-underline";
 
   return (
     <div className="bg-surface">
-      {/* 1. 標語與基本資訊 */}
-      <section className="container-page grid gap-x-[clamp(32px,6vw,96px)] gap-y-8 pb-[clamp(28px,4vw,48px)] pt-[clamp(8px,2vw,24px)] md:grid-cols-[1.9fr_1fr] md:items-end">
+      {/* 1. 標語 */}
+      <section className="container-page pb-[clamp(28px,4vw,48px)] pt-[clamp(8px,2vw,24px)]">
         <div className="flex flex-col gap-4">
           <h1 className="text-[clamp(38px,5.4vw,130px)] leading-[1.02] tracking-[-0.03em]">
             Design the Flow
@@ -74,36 +68,6 @@ export default async function HomePage() {
             設計順應生活，而非強迫生活適應設計
           </p>
         </div>
-        <dl className="border-t border-black">
-          {info.map((r) => (
-            <div key={r.k} className={rowClass}>
-              <dt>
-                <ParenLabel>{r.k}</ParenLabel>
-              </dt>
-              <dd className="text-right text-black">{r.v}</dd>
-            </div>
-          ))}
-          <div className={rowClass}>
-            <dt>
-              <ParenLabel>Instagram</ParenLabel>
-            </dt>
-            <dd>
-              <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">
-                @haus_by_hang_designstudio
-              </a>
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-6 py-[0.8em] text-[clamp(16px,1.2vw,22px)] font-medium">
-            <dt>
-              <ParenLabel>Contact</ParenLabel>
-            </dt>
-            <dd>
-              <Link href={contactHref} className="inline-block rounded-full bg-black px-[1.2em] py-[0.6em] text-[clamp(14px,1.05vw,18px)] font-medium text-white transition-colors hover:bg-ink">
-                預約諮詢 →
-              </Link>
-            </dd>
-          </div>
-        </dl>
       </section>
 
       {/* 2. 滿版主視覺：後台「網站圖片」有設定時優先，否則用精選作品的主圖 */}
