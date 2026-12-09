@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { introGateScript } from "@/components/intro/gate";
 import { author, notoSansTC } from "@/lib/fonts";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -24,7 +25,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="zh-Hant-TW" className={`${author.variable} ${notoSansTC.variable}`}>
+    // suppressHydrationWarning：head 裡的 script 會在 React 接手前替 <html> 加上 data-intro
+    <html lang="zh-Hant-TW" className={`${author.variable} ${notoSansTC.variable}`} suppressHydrationWarning>
+      <head>
+        {/* LOGO 進站動畫的開關判斷，必須在第一個畫面前執行 */}
+        <script dangerouslySetInnerHTML={{ __html: introGateScript }} />
+      </head>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
