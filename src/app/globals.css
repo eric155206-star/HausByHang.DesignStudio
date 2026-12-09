@@ -167,3 +167,87 @@
     pointer-events: none;
   }
 }
+
+/*
+ * LOGO 進站動畫（src/components/intro/IntroSplash.tsx）
+ * <html data-intro> 由 <head> 裡的 inline script 決定要不要加；沒加就完全不顯示。
+ * 組合階段（屋頂、波浪、文字）用純 CSS，第一個畫面就開始播，不必等 JavaScript；
+ * 飛進 Header 的階段由 JavaScript 接手。
+ */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-black);
+  cursor: pointer;
+}
+html[data-intro] .intro-splash {
+  display: grid;
+  /* 保險：JavaScript 出錯時，5 秒後遮罩自動消失，不會卡住網站 */
+  animation: intro-failsafe 0.4s ease 5s forwards;
+}
+/* 動畫期間先藏起 Header 的 LOGO，飛進來的那顆落定後才換回真的 */
+html[data-intro] [data-intro-target] {
+  visibility: hidden;
+  animation: intro-unhide 0s 5s forwards;
+}
+.intro-logo {
+  width: min(72vw, 440px);
+  height: auto;
+  overflow: visible;
+  fill: currentColor;
+}
+.intro-roof {
+  animation: intro-drop 0.8s var(--ease-brand) 0.1s both;
+}
+.intro-mid {
+  animation: intro-from-right 0.85s var(--ease-brand) 0.3s both;
+}
+.intro-bot {
+  animation: intro-from-left 0.85s var(--ease-brand) 0.42s both;
+}
+.intro-text {
+  animation: intro-text 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.05s both;
+}
+@keyframes intro-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+@keyframes intro-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+@keyframes intro-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes intro-text {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes intro-unhide {
+  to {
+    visibility: visible;
+  }
+}
