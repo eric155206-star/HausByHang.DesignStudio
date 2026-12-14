@@ -84,7 +84,7 @@ export const BUDGETS = ["150–250 萬", "250–350 萬", "350–450 萬", "450 
 export const REGIONS = ["台北市", "新北市", "桃園市"];
 
 const opts = (...labels: string[]): Option[] => labels.map((l) => ({ value: l, label: l }));
-const o = (value: string, extra: Omit<Option, "value" | "label"> = {}): Option => ({ value, label: value, ...extra });
+const o = (value: string, extra: Omit<Option, "value"> = {}): Option => ({ value, label: value, ...extra });
 const level = (n: number, extra: Omit<Option, "value" | "label"> = {}): Option => ({ value: String(n), label: String(n), ...extra });
 
 const has = (a: Answers, key: string, value: string) => a[key] === value;

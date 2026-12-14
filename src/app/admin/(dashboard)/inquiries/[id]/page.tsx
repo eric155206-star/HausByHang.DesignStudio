@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { InquiryStatusForm } from "@/components/admin/InquiryStatusForm";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatTaipei, isInquiryStatus } from "@/lib/inquiry-status";
-import { INQUIRY_UPLOADS_BUCKET, questionnaireRows } from "@/lib/questionnaire";
+import { INQUIRY_UPLOADS_BUCKET, questionnaireRows } from "@/lib/questionnaire-v1";
 import { adminKeyConfigured, createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "詢問單內容" };
