@@ -317,16 +317,22 @@ const home: Section[] = [
         options: LEVELS.map((n) => (n >= 4 ? level(n, { note: "我們會一起評估空調配置、窗戶隔熱與遮陽。" }) : level(n))),
       },
       {
-        key: "home.style",
-        label: "喜歡哪一種感覺？",
-        hint: "選 1–2 個",
+        key: "home.color",
+        label: "對於顏色運用的接受度",
         type: "cards",
-        max: 2,
+        max: 1,
+        required: true,
         options: [
-          o("溫潤木質", { swatch: "bg-taupe" }),
-          o("清爽白淨", { swatch: "bg-white border border-warm-gray" }),
-          o("沉穩深色", { swatch: "bg-ink" }),
-          o("自然石材", { swatch: "bg-warm-gray" }),
+          o("期待多顏色的搭配", {
+            swatch:
+              "bg-[linear-gradient(90deg,var(--color-taupe)_0_25%,var(--color-ink-2)_25%_50%,var(--color-warm-gray)_50%_75%,var(--color-ink-4)_75%)]",
+            note: "多色搭配要抓好比例和主從。我們會先定一個主色，其他顏色用在傢俱、軟件或局部牆面。",
+          }),
+          o("有主題色調", {
+            swatch: "bg-[linear-gradient(90deg,var(--color-surface)_0_60%,var(--color-taupe)_60%)]",
+            note: "提案時我們會用你喜歡的主題色，安排在一面牆、一組櫃體或一個區域。",
+          }),
+          o("越簡單越好", { swatch: "bg-white border border-warm-gray" }),
         ],
       },
     ],
@@ -841,7 +847,7 @@ export function summaryRows(branch: Branch, sections: Section[], a: Answers): { 
       { k: "時程", v: join(text("home.moveIn") && `${text("home.moveIn")}入住`, text("home.stay") && `預計住 ${text("home.stay")}`) },
       { k: "同住", v: join(text("home.members"), pets && pets !== "沒有" ? pets : null) },
       { k: "生活", v: join(text("home.room") && `最常待在${text("home.room")}`, text("home.cook") && `下廚頻率 ${text("home.cook")}`) },
-      { k: "喜歡", v: text("home.style") ?? "" },
+      { k: "顏色", v: text("home.color") ?? "" },
       { k: "想解決", v: text("home.problems") ?? "" },
       { k: "預算", v: text("home.budget") ?? "" },
     ].map((r) => ({ ...r, v: r.v || "丈量時再聊" }));
