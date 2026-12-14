@@ -53,7 +53,6 @@ export default async function HomePage() {
 
   const info = [
     { k: "Services", v: "住宅 · 商業空間 · 老屋翻新" },
-    { k: "Area", v: "台北 · 新北 · 桃園" },
   ];
   const rowClass = "flex items-center justify-between gap-6 border-b border-black py-[0.8em] text-[clamp(16px,1.2vw,22px)] font-medium";
   const moreLink = "self-start text-[clamp(15px,1.1vw,19px)] font-medium tracking-[0.06em] text-black underline underline-offset-4 hover:no-underline";
@@ -87,9 +86,9 @@ export default async function HomePage() {
             <dt>
               <ParenLabel>Instagram</ParenLabel>
             </dt>
-            <dd>
+            <dd className="text-right">
               <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">
-                @haus_by_hang_designstudio
+                沆設計 Haus By Hang DesignStudio
               </a>
             </dd>
           </div>
