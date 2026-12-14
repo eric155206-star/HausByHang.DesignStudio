@@ -86,7 +86,7 @@ export default async function HomePage() {
             <dt>
               <ParenLabel>Instagram</ParenLabel>
             </dt>
-            <dd>
+            <dd className="text-right">
               <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">
                 沆設計 Haus By Hang DesignStudio
               </a>
