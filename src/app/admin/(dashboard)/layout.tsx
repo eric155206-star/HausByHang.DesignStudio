@@ -23,6 +23,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/admin">) {
                   <InquiryBadge />
                 </Suspense>
               </Link>
+              <Link href="/admin/questionnaire" className="hover:text-black">
+                問卷設定
+              </Link>
               <Link href="/admin/posts" className="hover:text-black">
                 文章
               </Link>
