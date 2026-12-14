@@ -40,6 +40,7 @@ function toGroup(title: string, questions: OptionQuestion[]): QuestionGroup {
       label: q.label,
       type: typeLabel[q.type],
       canAdd: canAddOptions(q),
+      photo: q.type === "cards",
       options: q.options.map((o) => ({
         value: o.value,
         label: o.label,
@@ -48,6 +49,7 @@ function toGroup(title: string, questions: OptionQuestion[]): QuestionGroup {
         visible: o.visible !== false,
         locked: !!o.locked,
         custom: !!o.custom,
+        image: o.image ?? null,
       })),
     })),
   };
@@ -60,7 +62,7 @@ export default async function QuestionnaireSettingsPage({ searchParams }: PagePr
   const { supabase } = await requireAdmin();
   // 後台讀即時資料，不走前台的快取
   const [opts, txt] = await Promise.all([
-    supabase.from("questionnaire_options").select("question_key, value, label, note, watch, sort, visible"),
+    supabase.from("questionnaire_options").select("question_key, value, label, note, watch, sort, visible, image_path"),
     supabase.from("questionnaire_texts").select("key, value"),
   ]);
   const error = opts.error ?? txt.error;

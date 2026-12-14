@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
 import { QUESTIONNAIRE_TAG } from "@/lib/data/questionnaire";
 import { allOptionQuestions, canAddOptions, textFields } from "@/lib/questionnaire";
+import { PROJECT_IMAGES_BUCKET } from "@/lib/supabase/config";
 import type { ActionResult } from "../projects/actions";
 
 /**
@@ -52,14 +53,17 @@ export async function saveQuestionOptions(questionKey: string, input: OptionInpu
 
   const { data: existing, error: readError } = await supabase
     .from("questionnaire_options")
-    .select("value")
+    .select("value, image_path")
     .eq("question_key", q.key);
   if (readError) return { ok: false, error: `讀取失敗：${readError.message}（請確認問卷設定的 SQL 已執行）` };
 
-  const removed = (existing ?? []).map((r) => r.value).filter((v) => !values.includes(v));
+  const removedRows = (existing ?? []).filter((r) => !values.includes(r.value));
+  const removed = removedRows.map((r) => r.value);
   if (removed.length) {
     const { error } = await supabase.from("questionnaire_options").delete().eq("question_key", q.key).in("value", removed);
     if (error) return { ok: false, error: `儲存失敗：${error.message}` };
+    const photos = removedRows.map((r) => r.image_path).filter((p): p is string => !!p);
+    if (photos.length) await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove(photos);
   }
   const { error } = await supabase.from("questionnaire_options").upsert(rows, { onConflict: "question_key,value" });
   if (error) return { ok: false, error: `儲存失敗：${error.message}` };
@@ -72,8 +76,11 @@ export async function saveQuestionOptions(questionKey: string, input: OptionInpu
 export async function resetQuestionOptions(questionKey: string): Promise<ActionResult> {
   const { supabase } = await requireAdmin();
   if (!allOptionQuestions().some((x) => x.q.key === questionKey)) return { ok: false, error: "找不到這一題" };
+  const { data: existing } = await supabase.from("questionnaire_options").select("image_path").eq("question_key", questionKey);
   const { error } = await supabase.from("questionnaire_options").delete().eq("question_key", questionKey);
   if (error) return { ok: false, error: `還原失敗：${error.message}` };
+  const photos = (existing ?? []).map((r) => r.image_path).filter((p): p is string => !!p);
+  if (photos.length) await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove(photos);
   updateTag(QUESTIONNAIRE_TAG);
   return { ok: true };
 }
@@ -92,6 +99,60 @@ export async function saveQuestionnaireTexts(input: Record<string, string>): Pro
   }
   // 清空的欄位回到預設文字
   if (emptied.length) await supabase.from("questionnaire_texts").delete().in("key", emptied);
+  updateTag(QUESTIONNAIRE_TAG);
+  return { ok: true };
+}
+
+/**
+ * 設定或移除「看圖選」選項的示意照片。照片已由瀏覽器傳到 project-images 的 questionnaire/<題目代碼>/ 底下，
+ * 這裡只記路徑；換掉或移除的舊檔一併從 Storage 刪除。這個選項還沒有後台紀錄時，用預設值建一筆。
+ */
+export async function setQuestionOptionImage(
+  questionKey: string,
+  value: string,
+  path: string | null,
+): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const found = allOptionQuestions().find((x) => x.q.key === questionKey);
+  if (!found || found.q.type !== "cards") return { ok: false, error: "這一題不能放照片" };
+  const q = found.q;
+  if (path !== null && !path.startsWith(`questionnaire/${q.key}/`)) return { ok: false, error: "照片路徑不正確" };
+
+  const { data: row, error: readError } = await supabase
+    .from("questionnaire_options")
+    .select("value, image_path")
+    .eq("question_key", q.key)
+    .eq("value", value)
+    .maybeSingle();
+  if (readError) return { ok: false, error: `讀取失敗：${readError.message}（請確認照片欄位的 SQL 已執行）` };
+
+  let error;
+  if (row) {
+    ({ error } = await supabase
+      .from("questionnaire_options")
+      .update({ image_path: path })
+      .eq("question_key", q.key)
+      .eq("value", value));
+  } else {
+    const i = q.options.findIndex((o) => o.value === value);
+    if (i < 0) return { ok: false, error: "請先儲存這個新選項，再上傳照片" };
+    const opt = q.options[i];
+    ({ error } = await supabase.from("questionnaire_options").insert({
+      question_key: q.key,
+      value,
+      label: opt.label,
+      note: opt.note ?? null,
+      watch: opt.watch ?? null,
+      sort: (i + 1) * 10,
+      visible: true,
+      image_path: path,
+    }));
+  }
+  if (error) {
+    if (path) await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([path]);
+    return { ok: false, error: `照片存檔失敗：${error.message}` };
+  }
+  if (row?.image_path && row.image_path !== path) await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([row.image_path]);
   updateTag(QUESTIONNAIRE_TAG);
   return { ok: true };
 }
