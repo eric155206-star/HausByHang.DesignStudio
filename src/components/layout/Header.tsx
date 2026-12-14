@@ -44,7 +44,7 @@ export function Header() {
     <header>
       {/* 頁面最上方：LOGO 在左上角，跟著頁面捲走 */}
       <div className={cn("flex h-[84px] items-center md:h-[96px]", gutter)}>
-        <Logo height={44} />
+        <Logo height={44} introTarget />
       </div>
 
       {/* 右上角固定按鈕 */}

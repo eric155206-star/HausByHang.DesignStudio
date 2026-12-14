@@ -9,9 +9,18 @@ import logo from "../../../public/brand/logo-bilingual.png";
  * 在窄螢幕的 flex 容器裡會把寬度壓縮、高度不變，造成 Logo 變形。
  * TODO：拿到 SVG Logo 後替換。
  */
-export function Logo({ height = 32, className }: { height?: number; className?: string }) {
+export function Logo({
+  height = 32,
+  className,
+  introTarget = false,
+}: {
+  height?: number;
+  className?: string;
+  /** 開場動畫結尾要飛進來的位置（只有 Header 左上角那顆） */
+  introTarget?: boolean;
+}) {
   return (
-    <Link href="/" aria-label="haus by hang. 沆設計 首頁" className={cn("flex shrink-0 items-center", className)}>
+    <Link href="/" data-intro-target={introTarget || undefined} aria-label="haus by hang. 沆設計 首頁" className={cn("flex shrink-0 items-center", className)}>
       <Image
         src={logo}
         alt="沆・設計 haus by hang."
