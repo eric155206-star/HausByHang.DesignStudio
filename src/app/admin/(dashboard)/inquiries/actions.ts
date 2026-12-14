@@ -32,14 +32,14 @@ export async function updateInquiry(id: string, input: z.input<typeof updateSche
 export async function deleteInquiry(id: string): Promise<ActionResult> {
   const { supabase } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "找不到這筆詢問" };
-  const { data: row } = await supabase.from("inquiries").select("reference_images").eq("id", id).maybeSingle();
+  const { data: row } = await supabase.from("inquiries").select("reference_images, site_photos").eq("id", id).maybeSingle();
   const { error } = await supabase.from("inquiries").delete().eq("id", id);
   if (error) return { ok: false, error: `刪除失敗：${error.message}` };
-  // 客人上傳的參考圖跟著一起刪，不留個資在儲存空間
-  const paths: string[] = row?.reference_images ?? [];
+  // 客人上傳的參考圖與現況照片跟著一起刪，不留個資在儲存空間
+  const paths: string[] = [...(row?.reference_images ?? []), ...(row?.site_photos ?? [])];
   if (paths.length && adminKeyConfigured) {
     const { error: removeError } = await createSupabaseAdminClient().storage.from(INQUIRY_UPLOADS_BUCKET).remove(paths);
-    if (removeError) console.error("[inquiry] 參考圖刪除失敗", removeError.message);
+    if (removeError) console.error("[inquiry] 照片刪除失敗", removeError.message);
   }
   redirect("/admin/inquiries");
 }
