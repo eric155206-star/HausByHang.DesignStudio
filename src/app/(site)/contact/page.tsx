@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const contactInfo = [
   { k: "Email", v: site.email, href: `mailto:${site.email}` },
-  { k: "Instagram", v: "@haus_by_hang_designstudio", href: site.instagram },
+  { k: "Instagram", v: "沆設計 Haus By Hang DesignStudio", href: site.instagram },
 ];
 
 export default async function ContactPage() {
