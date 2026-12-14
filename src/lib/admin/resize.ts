@@ -43,8 +43,9 @@ export type PixelArea = { x: number; y: number; width: number; height: number };
 export async function cropImage(
   source: CanvasImageSource,
   area: PixelArea,
+  maxEdge = MAX_EDGE,
 ): Promise<{ blob: Blob; width: number; height: number }> {
-  const scale = Math.min(1, MAX_EDGE / Math.max(area.width, area.height));
+  const scale = Math.min(1, maxEdge / Math.max(area.width, area.height));
   const width = Math.max(1, Math.round(area.width * scale));
   const height = Math.max(1, Math.round(area.height * scale));
 

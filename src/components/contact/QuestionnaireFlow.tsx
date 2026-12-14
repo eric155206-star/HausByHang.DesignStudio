@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { prepareUploads, submitQuestionnaire } from "@/app/(site)/contact/actions";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/questionnaire";
 import { site } from "@/lib/site";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { publicImageUrl } from "@/lib/supabase/config";
 
 type Photo = { file: File; url: string };
 type Screen = "intro" | number | "contact" | "done";
@@ -634,6 +636,7 @@ function OptionField({ q, answers, errors, set }: FieldProps & { q: OptionQuesti
       </div>
     );
   } else if (q.type === "cards") {
+    const photos = options.some((opt) => opt.image);
     body = (
       <div className="grid grid-cols-2 gap-2.5">
         {options.map((opt) => {
@@ -649,7 +652,13 @@ function OptionField({ q, answers, errors, set }: FieldProps & { q: OptionQuesti
               }}
               className={cn("rounded-[4px] border-2 bg-white p-1.5 text-left transition-colors", on ? "border-black" : "border-surface")}
             >
-              <span className={cn("block h-[72px]", opt.swatch ?? "bg-surface")} aria-hidden />
+              {opt.image ? (
+                <span className="relative block aspect-[4/3] overflow-hidden">
+                  <Image src={publicImageUrl(opt.image)} alt="" fill sizes="(min-width: 640px) 240px, 45vw" className="object-cover" />
+                </span>
+              ) : (
+                <span className={cn("block", photos ? "aspect-[4/3]" : "h-[72px]", opt.swatch ?? "bg-surface")} aria-hidden />
+              )}
               <span className="block px-1 pb-0.5 pt-2.5 text-sm text-ink">{opt.label}</span>
             </button>
           );

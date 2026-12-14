@@ -25,7 +25,7 @@ export async function getQuestionnaireRows(): Promise<{ rows: OptionRow[]; texts
   if (!supabaseConfigured) return { rows: [], texts };
   const supabase = createPublicClient();
   const [opts, txt] = await Promise.all([
-    supabase.from("questionnaire_options").select("question_key, value, label, note, watch, sort, visible"),
+    supabase.from("questionnaire_options").select("question_key, value, label, note, watch, sort, visible, image_path"),
     supabase.from("questionnaire_texts").select("key, value"),
   ]);
   if (opts.error) console.error(`讀取問卷選項失敗：${opts.error.message}`);

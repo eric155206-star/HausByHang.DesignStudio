@@ -17,8 +17,10 @@ export type Option = {
   note?: string;
   /** 丈量留意清單：選了這個選項，送出後的摘要與通知信會列出這一項 */
   watch?: string;
-  /** 卡片題的示意色塊（CIS 色票的 Tailwind class），正式版之後換成作品照片 */
+  /** 卡片題的示意色塊（CIS 色票的 Tailwind class），沒有照片時顯示 */
   swatch?: string;
+  /** 卡片題的示意照片：project-images bucket 裡的路徑，後台上傳 */
+  image?: string;
   sort?: number;
   visible?: boolean;
   /** 其他題目的條件靠這個選項判斷，後台不能隱藏 */
@@ -533,6 +535,7 @@ export type OptionRow = {
   watch: string | null;
   sort: number;
   visible: boolean;
+  image_path?: string | null;
 };
 
 /** 題目代碼 → 題目（含最後一步），後台與驗證用 */
@@ -569,6 +572,7 @@ function mergeOptions(q: OptionQuestion, rows: OptionRow[]): Option[] {
       watch: r.watch ?? undefined,
       sort: r.sort,
       visible: opt.locked ? true : r.visible,
+      image: r.image_path ?? undefined,
     };
   });
   if (canAddOptions(q)) {
@@ -581,6 +585,7 @@ function mergeOptions(q: OptionQuestion, rows: OptionRow[]): Option[] {
         watch: r.watch ?? undefined,
         sort: r.sort,
         visible: r.visible,
+        image: r.image_path ?? undefined,
         custom: true,
       });
     }

@@ -20,12 +20,15 @@ export function CropDialog({
   crops,
   onCancel,
   onConfirm,
+  minWidth = MIN_CROP_WIDTH,
 }: {
   src: string;
   title: string;
   crops: SiteImageCrop[];
   onCancel: () => void;
   onConfirm: (areas: Record<SiteImageCrop["key"], PixelArea | undefined>) => void;
+  /** 裁出來的寬度低於這個數字就提醒會模糊；小圖可以調低 */
+  minWidth?: number;
 }) {
   const [step, setStep] = useState(0);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -36,7 +39,7 @@ export function CropDialog({
   const crop = crops[step];
   const last = step === crops.length - 1;
   // 框到的範圍太小，放到大螢幕會糊，先提醒
-  const tooSmall = !!current && current.width < MIN_CROP_WIDTH;
+  const tooSmall = !!current && current.width < minWidth;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();

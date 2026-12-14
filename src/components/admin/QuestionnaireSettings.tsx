@@ -1,15 +1,24 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   resetQuestionOptions,
   saveQuestionnaireTexts,
   saveQuestionOptions,
+  setQuestionOptionImage,
 } from "@/app/admin/(dashboard)/questionnaire/actions";
 import { Button } from "@/components/ui/Button";
+import { cropImage, loadImage, ORIGINAL_MAX_EDGE, resizeImage, type PixelArea } from "@/lib/admin/resize";
 import { cn } from "@/lib/cn";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { PROJECT_IMAGES_BUCKET, publicImageUrl } from "@/lib/supabase/config";
+import { CropDialog } from "./CropDialog";
 import { adminInput } from "./styles";
+
+/** 問卷卡片上的照片很小，長邊 1200 px 就夠清楚 */
+const OPTION_PHOTO_EDGE = 1200;
 
 /**
  * 後台「問卷設定」的編輯介面。每一題一張卡片，各自儲存；
@@ -25,6 +34,8 @@ export type OptionDraft = {
   visible: boolean;
   locked: boolean;
   custom: boolean;
+  /** 示意照片在 Storage 的路徑（只有看圖選的題目有） */
+  image: string | null;
 };
 
 export type QuestionGroup = {
@@ -34,6 +45,8 @@ export type QuestionGroup = {
     label: string;
     type: string;
     canAdd: boolean;
+    /** 看圖選：每個選項可以放一張示意照片 */
+    photo: boolean;
     options: OptionDraft[];
   }[];
 };
@@ -89,7 +102,7 @@ function QuestionCard({ question }: { question: QuestionGroup["questions"][numbe
   function add() {
     setOptions((list) => [
       ...list,
-      { value: "", label: "", note: "", watch: "", visible: true, locked: false, custom: true },
+      { value: "", label: "", note: "", watch: "", visible: true, locked: false, custom: true, image: null },
     ]);
     setDirty(true);
     setOpen(true);
@@ -169,6 +182,17 @@ function QuestionCard({ question }: { question: QuestionGroup["questions"][numbe
                     </button>
                   )}
                 </div>
+                {question.photo && (
+                  <OptionPhoto
+                    questionKey={question.key}
+                    value={o.value}
+                    label={o.label}
+                    image={o.image}
+                    onChange={(image) =>
+                      setOptions((list) => list.map((x) => (x.value && x.value === o.value ? { ...x, image } : x)))
+                    }
+                  />
+                )}
                 {o.locked && (
                   <p className="text-xs text-ink-3">這個選項會帶出後面的題目，只能改文字，不能隱藏。</p>
                 )}
@@ -306,5 +330,141 @@ export function TextSettings({
         <Status message={message} />
       </div>
     </section>
+  );
+}
+
+/** 看圖選的選項照片：上傳（先裁成 4:3）、更換、移除。動作立即生效，不用再按儲存。 */
+function OptionPhoto({
+  questionKey,
+  value,
+  label,
+  image,
+  onChange,
+}: {
+  questionKey: string;
+  value: string;
+  label: string;
+  image: string | null;
+  onChange: (image: string | null) => void;
+}) {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [source, setSource] = useState<{ url: string; blob: Blob } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+
+  function reset() {
+    if (source) URL.revokeObjectURL(source.url);
+    setSource(null);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function pick(file: File) {
+    setMessage(null);
+    setBusy(true);
+    try {
+      const { blob } = await resizeImage(file, { maxEdge: ORIGINAL_MAX_EDGE, quality: 0.95 });
+      setSource({ url: URL.createObjectURL(blob), blob });
+    } catch (e) {
+      setMessage({ error: true, text: e instanceof Error ? e.message : "照片讀取失敗" });
+      if (inputRef.current) inputRef.current.value = "";
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(area: PixelArea | undefined) {
+    if (!source || !area) return;
+    const current = source;
+    setSource(null);
+    setBusy(true);
+    try {
+      const img = await loadImage(current.url);
+      const { blob } = await cropImage(img, area, OPTION_PHOTO_EDGE);
+      const path = `questionnaire/${questionKey}/${crypto.randomUUID()}.jpg`;
+      const { error } = await createSupabaseBrowserClient()
+        .storage.from(PROJECT_IMAGES_BUCKET)
+        .upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+      if (error) throw new Error(`上傳失敗：${error.message}`);
+      const result = await setQuestionOptionImage(questionKey, value, path);
+      if (!result.ok) throw new Error(result.error);
+      onChange(path);
+      setMessage({ text: "照片已更新，前台問卷已更新" });
+      router.refresh();
+    } catch (e) {
+      setMessage({ error: true, text: e instanceof Error ? e.message : "上傳失敗" });
+    } finally {
+      URL.revokeObjectURL(current.url);
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  async function remove() {
+    if (!confirm(`移除「${label}」的照片？前台會改回色塊。`)) return;
+    setMessage(null);
+    setBusy(true);
+    const result = await setQuestionOptionImage(questionKey, value, null);
+    setBusy(false);
+    if (result.ok) {
+      onChange(null);
+      setMessage({ text: "已移除照片" });
+      router.refresh();
+    } else {
+      setMessage({ error: true, text: result.error });
+    }
+  }
+
+  if (!value) return <p className="text-xs text-ink-3">先按「儲存」把這個新選項存起來，才能放照片。</p>;
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden bg-surface">
+        {image ? (
+          <Image src={publicImageUrl(image)} alt={label} fill sizes="112px" className="object-cover" />
+        ) : (
+          <span className="flex h-full items-center justify-center text-xs text-ink-4">色塊</span>
+        )}
+      </div>
+      <div className="flex flex-col items-start gap-1">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void pick(file);
+          }}
+        />
+        <div className="flex gap-3 text-sm">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+            className="text-black underline disabled:opacity-40"
+          >
+            {busy ? "處理中…" : image ? "更換照片" : "上傳照片"}
+          </button>
+          {image && (
+            <button type="button" disabled={busy} onClick={remove} className="text-error hover:underline disabled:opacity-40">
+              移除
+            </button>
+          )}
+        </div>
+        <span className="text-xs text-ink-3">會裁成 4:3，上傳後立即生效</span>
+        <Status message={message} />
+      </div>
+      {source && (
+        <CropDialog
+          src={source.url}
+          title={`「${label}」的照片`}
+          crops={[{ key: "desktop", label: "4:3", ratio: 4 / 3 }]}
+          minWidth={600}
+          onCancel={reset}
+          onConfirm={(areas) => void save(areas.desktop)}
+        />
+      )}
+    </div>
   );
 }
