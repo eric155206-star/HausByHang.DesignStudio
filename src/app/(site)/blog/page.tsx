@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ContactCta } from "@/components/layout/ContactCta";
-import { PageHeader, Placeholder } from "@/components/layout/PageHeader";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { FrameCard, FrameGrid } from "@/components/ui/FrameCard";
 import { formatPostDate, getPublishedPosts } from "@/lib/data/posts";
 
@@ -11,28 +12,26 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const posts = await getPublishedPosts();
+  // 還沒有已發佈文章時先隱藏整個文章頁，發佈第一篇後自動出現
+  if (posts.length === 0) notFound();
   return (
     <div className="bg-surface">
       <PageHeader eyebrow="Journal" title="文章" />
-      {posts.length === 0 ? (
-        <Placeholder>第一篇文章正在撰寫中，敬請期待。</Placeholder>
-      ) : (
-        <section className="container-page pb-[clamp(56px,8vw,112px)]">
-          <FrameGrid>
-            {posts.map((post) => (
-              <FrameCard
-                key={post.slug}
-                href={`/blog/${post.slug}`}
-                meta={formatPostDate(post.date)}
-                image={post.cover ? { src: post.cover.src, alt: "" } : null}
-                imageAspect="aspect-[3/2]"
-                title={post.title}
-                text={post.excerpt}
-              />
-            ))}
-          </FrameGrid>
-        </section>
-      )}
+      <section className="container-page pb-[clamp(56px,8vw,112px)]">
+        <FrameGrid>
+          {posts.map((post) => (
+            <FrameCard
+              key={post.slug}
+              href={`/blog/${post.slug}`}
+              meta={formatPostDate(post.date)}
+              image={post.cover ? { src: post.cover.src, alt: "" } : null}
+              imageAspect="aspect-[3/2]"
+              title={post.title}
+              text={post.excerpt}
+            />
+          ))}
+        </FrameGrid>
+      </section>
       <ContactCta />
     </div>
   );
