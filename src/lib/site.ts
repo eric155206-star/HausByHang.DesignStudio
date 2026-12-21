@@ -21,3 +21,11 @@ export const mainNav: NavItem[] = [
 ];
 
 export const contactHref = "/contact";
+
+/**
+ * 文章頁在還沒有任何「已發佈」文章時整個隱藏（選單、頁尾不出現，/blog 回 404）。
+ * 後台發佈第一篇文章後會自動打開，不需要改程式。
+ */
+export function navFor(hasPosts: boolean): NavItem[] {
+  return hasPosts ? mainNav : mainNav.filter((item) => item.href !== "/blog");
+}
